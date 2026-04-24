@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>电子名片</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+:root{ --brand:#007aff; }
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue";
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  overflow:hidden;
+
+  background:
+    radial-gradient(circle at 20% 20%, var(--brand), transparent 40%),
+    radial-gradient(circle at 80% 30%, #5ac8fa, transparent 40%),
+    radial-gradient(circle at 50% 80%, #34c759, transparent 40%),
+    #0f1115;
+
+  animation: bgMove 12s ease-in-out infinite alternate;
+}
+
+@keyframes bgMove{
+  0%{background-position:20% 20%,80% 30%,50% 80%}
+  100%{background-position:30% 30%,70% 40%,60% 70%}
+}
+
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  backdrop-filter:blur(80px);
+}
+
+.card{
+  width:380px;
+  background:rgba(255,255,255,0.08);
+  backdrop-filter:blur(30px);
+  border-radius:30px;
+  padding:24px;
+  color:#fff;
+  box-shadow:0 30px 60px rgba(0,0,0,0.4);
+  transition:transform 0.2s ease;
+  transform-style:preserve-3d;
+}
+
+.card:hover{
+  transform:translateY(-6px) scale(1.01);
+}
+
+.header{text-align:center}
+.avatar{width:90px;height:90px;border-radius:50%;border:2px solid rgba(255,255,255,0.4)}
+
+h1{ margin:10px 0 4px; font-size:24px; font-weight:600; letter-spacing:0.5px; }
+.subtitle{ color:rgba(255,255,255,0.7); font-size:14px; }
+
+.row{
+  display:flex; align-items:center;
+  margin-top:10px; padding:10px;
+  border-radius:14px;
+  background:rgba(255,255,255,0.06);
+}
+
+.label{ width:80px; font-size:12px; color:rgba(255,255,255,0.6); }
+.value{ flex:1; font-size:14px; font-weight:500; }
+
+button{
+  border:none; border-radius:8px;
+  padding:6px 10px; font-size:12px;
+  cursor:pointer;
+}
+
+.copy{ background:var(--brand); color:#fff; }
+
+.actions{ margin-top:14px; display:flex; gap:8px; }
+.actions button{ flex:1; padding:10px; font-size:14px; }
+
+.download{background:#fff;color:#000}
+.share{background:#34c759;color:#fff}
+
+.qr{text-align:center;margin-top:16px}
+.qr-title{font-size:12px;color:rgba(255,255,255,0.6)}
+
+.footer{
+  text-align:center; margin-top:10px;
+  font-size:11px; color:rgba(255,255,255,0.4);
+}
+
+.toast{
+  position:fixed; bottom:30px; left:50%;
+  transform:translateX(-50%);
+  background:#000; color:#fff;
+  padding:6px 12px; border-radius:20px;
+  opacity:0; transition:.3s;
+}
+.toast.show{opacity:1}
+</style>
+</head>
+
+<body>
+<div class="card" id="card">
+
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#aaa">
+  <div id="views">👁 0</div>
+</div>
+
+<div class="header">
+  <img src="https://via.placeholder.com/100" class="avatar" />
+  <h1 id="name">高翔</h1>
+  <div class="subtitle">河北港口集团有限公司</div>
+</div>
+
+<div class="row"><div class="label">📞 电话</div><div class="value" id="phone">15031550992</div><button class="copy" onclick="copy('phone')">复制</button></div>
+<div class="row"><div class="label">💬 微信</div><div class="value" id="wechat">mojingtong</div><button class="copy" onclick="copy('wechat')">复制</button></div>
+<div class="row"><div class="label">📧 邮箱</div><div class="value" id="email">momoxhappy@gmail.com</div><button class="copy" onclick="copy('email')">复制</button></div>
+<div class="row"><div class="label">📍 地址</div><div class="value" id="address">河北唐山海港开发区新福林大厦</div><button class="copy" onclick="copy('address')">复制</button></div>
+
+<div class="actions">
+  <button class="download" onclick="downloadVCard()">保存</button>
+  <button class="share" onclick="shareCard()">分享</button>
+</div>
+
+<div class="qr">
+  <div class="qr-title">扫码保存</div>
+  <div id="qrcode"></div>
+</div>
+
+<div class="footer">YourBrand</div>
+</div>
+
+<div id="toast" class="toast">已复制</div>
+
+<script>
+const card=document.getElementById('card');
+
+// 卡片跟随
+document.addEventListener('mousemove',(e)=>{
+  const x=(window.innerWidth/2 - e.clientX)/35;
+  const y=(window.innerHeight/2 - e.clientY)/35;
+  card.style.transform=`translateY(-6px) rotateY(${x}deg) rotateX(${y}deg)`;
+});
+
+function showToast(t){
+  const el=document.getElementById('toast');
+  el.innerText=t;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),1500);
+}
+
+async function copy(id){
+  const text=document.getElementById(id).innerText;
+  try{
+    await navigator.clipboard.writeText(text);
+    showToast('已复制');
+  }catch(err){
+    const textarea=document.createElement('textarea');
+    textarea.value=text;
+    document.body.appendChild(textarea);
+    textarea.select();
+    try{
+      document.execCommand('copy');
+      showToast('已复制');
+    }catch(e){
+      showToast('复制失败');
+    }
+    document.body.removeChild(textarea);
+  }
+}
+
+function downloadVCard(){
+  const v=`BEGIN:VCARD\nFN:高翔\nTEL:15031550992\nEMAIL:momoxhappy@gmail.com\nORG:河北港口集团有限公司\nADR:河北唐山海港开发区新福林大厦\nEND:VCARD`;
+  const blob=new Blob([v]);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='高翔.vcf';
+  a.click();
+}
+
+function shareCard(){
+  if(navigator.share){navigator.share({url:location.href});}
+}
+
+let views=localStorage.getItem('views')||0;
+views++;localStorage.setItem('views',views);
+document.getElementById('views').innerText='👁 '+views;
+
+const params=new URLSearchParams(location.search);
+if(params.get('brand')){
+  document.documentElement.style.setProperty('--brand',params.get('brand'));
+}
+
+function initQR(){
+  const vcardQR=[
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    'N:高;翔;;;',
+    'FN:高翔',
+    'ORG:河北港口集团有限公司',
+    'TEL;TYPE=CELL:15031550992',
+    'EMAIL;TYPE=INTERNET:momoxhappy@gmail.com',
+    'ADR;TYPE=WORK:;;河北唐山海港开发区新福林大厦;唐山;河北;;中国',
+    'NOTE:WeChat mojingtong',
+    'END:VCARD'
+  ].join('\r\n');
+
+  const el=document.getElementById('qrcode');
+  if(!el) return;
+
+  try{
+    if(window.QRCode){
+      new QRCode(el,{text:vcardQR,width:140,height:140});
+    }else{
+      el.innerText='二维码库未加载';
+    }
+  }catch(e){
+    console.error(e);
+    el.innerText='二维码初始化失败';
+  }
+}
+
+window.addEventListener('load',initQR);
+</script>
+
+</body>
+</html>
